@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+vars:
+  BINARY: silo
+  BUILD_DIR: bin
+  MODULE: github.com/Al-Barbari/silo
+  CMD_PATH: ./cmd/silo
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list
+
+  # ── Build ────────────────────────────────────────────────────────────────
+
+  build:
+    desc: Build the silo binary (linux/amd64)
+    cmds:
+      - mkdir -p {{.BUILD_DIR}}
+      - go build -o {{.BUILD_DIR}}/{{.BINARY}} {{.CMD_PATH}}
+    sources:
+      - "**/*.go"
+      - go.mod
+      - go.sum
+    generates:
+      - "{{.BUILD_DIR}}/{{.BINARY}}"
+
+  build:all:
+    desc: Build binaries for linux/amd64 and linux/arm64
+    cmds:
+      - mkdir -p {{.BUILD_DIR}}
+      - GOOS=linux GOARCH=amd64 go build -o {{.BUILD_DIR}}/{{.BINARY}}-linux-amd64 {{.CMD_PATH}}
+      - GOOS=linux GOARCH=arm64 go build -o {{.BUILD_DIR}}/{{.BINARY}}-linux-arm64 {{.CMD_PATH}}
+
+  # ── Install ──────────────────────────────────────────────────────────────
+
+  install:
+    desc: Install the silo binary to $GOPATH/bin (or /usr/local/bin)
+    cmds:
+      - go install {{.CMD_PATH}}
+
+  # ── Test ─────────────────────────────────────────────────────────────────
+
+  test:
+    desc: Run all unit tests
+    cmds:
+      - go test ./...
+
+  test:isolation:
+    desc: Run isolation/security tests (requires root or CAP_SYS_ADMIN)
+    cmds:
+      - go test -v ./tests/isolation/...
+
+  test:integration:
+    desc: Run CLI integration tests
+    cmds:
+      - go test -v ./tests/integration/...
+
+  test:cover:
+    desc: Run tests with coverage report
+    cmds:
+      - go test -coverprofile=coverage.out ./...
+      - go tool cover -html=coverage.out -o coverage.html
+    generates:
+      - coverage.out
+      - coverage.html
+
+  # ── Lint ─────────────────────────────────────────────────────────────────
+
+  lint:
+    desc: Run golangci-lint
+    cmds:
+      - golangci-lint run ./...
+
+  fmt:
+    desc: Format all Go source files
+    cmds:
+      - gofmt -w .
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  # ── Dev utilities ─────────────────────────────────────────────────────────
+
+  clean:
+    desc: Remove build artifacts
+    cmds:
+      - rm -rf {{.BUILD_DIR}} coverage.out coverage.html
+
+  tidy:
+    desc: Tidy Go module dependencies
+    cmds:
+      - go mod tidy
+
+  deps:
+    desc: Download module dependencies
+    cmds:
+      - go mod download
+
+  run:
+    desc: Build and run the CLI (pass ARGS="..." for arguments)
+    cmds:
+      - task: build
+      - "{{.BUILD_DIR}}/{{.BINARY}} {{.ARGS}}"
+    vars:
+      ARGS: '{{default "" .ARGS}}'
+
