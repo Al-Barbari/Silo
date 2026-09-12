@@ -1,4 +1,4 @@
-module github.com/Al-Barbari/silo
+module silo
 
 go 1.22
 
