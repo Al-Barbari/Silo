@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Al-Barbari/Silo/main/docs/schema/template.json
+version: "1"
+name: agy
+description: "Hermetic sandbox for Antigravity CLI (AGY) agent"
+runtime:
+  runner: bubblewrap
+resources:
+  cpu_limit: "4"
+  memory_limit: "4GB"
+  pids_limit: 1024
+network:
+  mode: isolated
+  egress:
+    allow:
+      - "generativelanguage.googleapis.com:443"
+      - "github.com:443"
+filesystem:
+  writable_workspace: true
+  ephemeral: true
+entrypoint:
+  command: ["agy"]
+  args: []
+

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Al-Barbari/Silo/main/docs/schema/template.json
+version: "1"
+name: codex
+description: "Hermetic sandbox for OpenAI Codex / ChatGPT CLI agent"
+runtime:
+  runner: bubblewrap
+resources:
+  cpu_limit: "2"
+  memory_limit: "2GB"
+  pids_limit: 512
+network:
+  mode: isolated
+  egress:
+    allow:
+      - "api.openai.com:443"
+      - "github.com:443"
+      - "pypi.org:443"
+filesystem:
+  writable_workspace: true
+  ephemeral: true
+entrypoint:
+  command: ["codex"]
+  args: []
+
