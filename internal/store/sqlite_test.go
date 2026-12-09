@@ -156,3 +156,21 @@ func TestSQLiteStore_AuditLogs(t *testing.T) {
 		t.Fatalf("expected 2 logs with limit 2, got %d", len(limited))
 	}
 }
+
+func TestSQLiteStore_Validation(t *testing.T) {
+	ctx := context.Background()
+	if _, err := store.NewSQLiteStore(""); err == nil {
+		t.Fatal("expected error for empty dbPath")
+	}
+
+	s := newTestStore(t)
+	if err := s.SaveEnvironment(ctx, &store.EnvironmentRecord{ID: "", Name: "a"}); err == nil {
+		t.Fatal("expected error for empty environment ID")
+	}
+	if err := s.SaveEnvironment(ctx, &store.EnvironmentRecord{ID: "1", Name: ""}); err == nil {
+		t.Fatal("expected error for empty environment Name")
+	}
+	if err := s.RecordAuditLog(ctx, &store.AuditLogEntry{EnvID: "1", EventType: ""}); err == nil {
+		t.Fatal("expected error for empty audit log EventType")
+	}
+}

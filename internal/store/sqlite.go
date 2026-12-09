@@ -17,6 +17,8 @@ type SQLiteStore struct {
 	db *sql.DB
 }
 
+var _ Store = (*SQLiteStore)(nil)
+
 // DefaultDBPath returns the standard SQLite database path per ADR 0006.
 func DefaultDBPath() (string, error) {
 	if os.Geteuid() == 0 {
@@ -34,6 +36,9 @@ func DefaultDBPath() (string, error) {
 
 // NewSQLiteStore opens or creates a SQLite database at dbPath and applies migrations.
 func NewSQLiteStore(dbPath string) (*SQLiteStore, error) {
+	if dbPath == "" {
+		return nil, errors.New("dbPath cannot be empty")
+	}
 	if dbPath != ":memory:" {
 		if err := os.MkdirAll(filepath.Dir(dbPath), 0o750); err != nil {
 			return nil, fmt.Errorf("create db directory: %w", err)
@@ -103,6 +108,9 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_env_id_ts ON audit_logs (env_id, times
 func (s *SQLiteStore) SaveEnvironment(ctx context.Context, env *EnvironmentRecord) error {
 	if env == nil {
 		return errors.New("environment record cannot be nil")
+	}
+	if env.ID == "" || env.Name == "" {
+		return errors.New("environment ID and name cannot be empty")
 	}
 	now := time.Now().UTC()
 	if env.CreatedAt.IsZero() {
@@ -211,6 +219,9 @@ func (s *SQLiteStore) DeleteEnvironment(ctx context.Context, id string) error {
 func (s *SQLiteStore) RecordAuditLog(ctx context.Context, entry *AuditLogEntry) error {
 	if entry == nil {
 		return errors.New("audit log entry cannot be nil")
+	}
+	if entry.EventType == "" {
+		return errors.New("audit log event_type cannot be empty")
 	}
 	if entry.Timestamp.IsZero() {
 		entry.Timestamp = time.Now().UTC()
