@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Al-Barbari/Silo/main/docs/schema/template.json",
+  "title": "Silo Agent Template",
+  "description": "Declarative YAML manifest for Silo AI agent sandboxes.",
+  "type": "object",
+  "required": ["version", "name", "entrypoint"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "enum": ["1"]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "runtime": {
+      "type": "object",
+      "properties": {
+        "runner": {
+          "type": "string",
+          "enum": ["bubblewrap", "bwrap"]
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpu_limit": { "type": "string" },
+        "memory_limit": { "type": "string" },
+        "pids_limit": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "network": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["isolated", "restricted", "host"]
+        },
+        "egress": {
+          "type": "object",
+          "properties": {
+            "allow": { "type": "array", "items": { "type": "string" } },
+            "block": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "filesystem": {
+      "type": "object",
+      "properties": {
+        "writable_workspace": { "type": "boolean" },
+        "ephemeral": { "type": "boolean" },
+        "bind_mounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["host", "sandbox"],
+            "properties": {
+              "host": { "type": "string" },
+              "sandbox": { "type": "string" },
+              "mode": { "type": "string", "enum": ["ro", "rw"] }
+            }
+          }
+        }
+      }
+    },
+    "entrypoint": {
+      "type": "object",
+      "required": ["command"],
+      "properties": {
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "env": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    }
+  }
+}
