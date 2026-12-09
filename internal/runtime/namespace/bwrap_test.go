@@ -37,6 +37,10 @@ func TestBuildBwrapArgs_StrictDefaults(t *testing.T) {
 		}
 	}
 
+	if !slices.Contains(args, "PATH") {
+		t.Errorf("expected default PATH to be injected when ClearEnv is true: %v", args)
+	}
+
 	// Ensure command is placed after "--"
 	sepIdx := slices.Index(args, "--")
 	if sepIdx == -1 || sepIdx+2 >= len(args) {

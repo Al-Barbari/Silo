@@ -97,6 +97,9 @@ func BuildBwrapArgs(cfg Config, opts MountOptions, cmd []string) ([]string, erro
 
 	if opts.ClearEnv {
 		args = append(args, "--clearenv")
+		if _, ok := opts.EnvVars["PATH"]; !ok {
+			args = append(args, "--setenv", "PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+		}
 	}
 
 	// Deterministic env var ordering

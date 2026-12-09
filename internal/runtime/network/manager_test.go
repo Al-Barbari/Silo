@@ -11,7 +11,7 @@ func TestPolicyManager(t *testing.T) {
 	mgr := network.NewPolicyManager()
 
 	pol := network.EgressPolicy{
-		AllowList: []string{"api.anthropic.com:443", "10.0.0.0/8"},
+		AllowList: []string{"api.anthropic.com:443", "10.0.0.0/8", "fd00::/8"},
 		BlockList: []string{"169.254.169.254/32"},
 	}
 	if err := mgr.SetupNetNS("env-1", pol); err != nil {
@@ -19,7 +19,7 @@ func TestPolicyManager(t *testing.T) {
 	}
 
 	rules := network.BuildNftablesRules("env-1", pol)
-	if !strings.Contains(rules, "policy drop;") || !strings.Contains(rules, "tcp dport 443 accept") {
+	if !strings.Contains(rules, "policy drop;") || !strings.Contains(rules, "tcp dport 443 accept") || !strings.Contains(rules, "ip6 daddr fd00::/8 accept") {
 		t.Fatalf("unexpected nftables rules:\n%s", rules)
 	}
 

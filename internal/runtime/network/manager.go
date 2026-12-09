@@ -100,12 +100,12 @@ func BuildNftablesRules(envID string, policy EgressPolicy) string {
 	b.WriteString("    ct state established,related accept\n")
 	for _, rule := range policy.BlockList {
 		if strings.Contains(rule, "/") {
-			fmt.Fprintf(&b, "    ip daddr %s drop\n", rule)
+			fmt.Fprintf(&b, "    %s daddr %s drop\n", cidrAddrFamily(rule), rule)
 		}
 	}
 	for _, rule := range policy.AllowList {
 		if strings.Contains(rule, "/") {
-			fmt.Fprintf(&b, "    ip daddr %s accept\n", rule)
+			fmt.Fprintf(&b, "    %s daddr %s accept\n", cidrAddrFamily(rule), rule)
 		} else if _, port, err := net.SplitHostPort(rule); err == nil {
 			fmt.Fprintf(&b, "    tcp dport %s accept # %s\n", port, rule)
 		}
@@ -113,6 +113,13 @@ func BuildNftablesRules(envID string, policy EgressPolicy) string {
 	b.WriteString("  }\n")
 	b.WriteString("}\n")
 	return b.String()
+}
+
+func cidrAddrFamily(cidr string) string {
+	if strings.Contains(cidr, ":") {
+		return "ip6"
+	}
+	return "ip"
 }
 
 func sanitizeIdent(s string) string {

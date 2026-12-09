@@ -114,6 +114,14 @@ func (e *SiloEngine) Create(ctx context.Context, cfg *EnvironmentConfig) error {
 	if err := e.Network.SetupNetNS(cfg.ID, cfg.Egress); err != nil {
 		return fmt.Errorf("setup network: %w", err)
 	}
+	committed := false
+	defer func() {
+		if !committed {
+			_ = e.Cgroups.Delete(cfg.ID)
+			_ = e.Overlay.Cleanup(cfg.ID)
+			_ = e.Network.TeardownNetNS(cfg.ID)
+		}
+	}()
 
 	if cfg.Ephemeral && cfg.Workspace != "" {
 		if _, err := e.Overlay.Prepare(cfg.ID, cfg.Workspace); err != nil {
@@ -144,6 +152,7 @@ func (e *SiloEngine) Create(ctx context.Context, cfg *EnvironmentConfig) error {
 	if err := e.Store.SaveEnvironment(ctx, rec); err != nil {
 		return fmt.Errorf("save environment: %w", err)
 	}
+	committed = true
 
 	_ = e.Store.RecordAuditLog(ctx, &store.AuditLogEntry{
 		EnvID:     cfg.ID,
