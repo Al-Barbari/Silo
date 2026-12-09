@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race -v ./...
+      - name: Benchmarks
+        run: go test -bench=. -benchtime=10ms ./internal/runtime/namespace ./internal/templates
+      - name: Build static binaries (linux/amd64 and linux/arm64)
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o bin/silo-linux-amd64 ./cmd/silo
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o bin/silo-linux-arm64 ./cmd/silo

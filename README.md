@@ -213,10 +213,10 @@ entrypoint:
 ## 🗺️ Project Roadmap
 
 - [x] **Phase 0: Foundation** — Repository scaffolding, Taskfile automation, and community standards.
-- [ ] **Phase 1: Isolation Core** — Cgroups v2 controllers, mount/network namespaces, OverlayFS workspace layer, and Bubblewrap integration.
-- [ ] **Phase 2: CLI Completeness** — Full `silo` CLI suite, SQLite state engine, JSON output mode, and shell completions.
-- [ ] **Phase 3: Agent Templates** — Built-in templates for Claude Code, Codex, Antigravity CLI, and Aider.
-- [ ] **Phase 4: Polish, Audit & v1.0** — Security audit, performance benchmarks, and distribution packages (`.deb`, `.rpm`, Homebrew).
+- [x] **Phase 1: Isolation Core** — Cgroups v2 controllers, mount/network namespaces, OverlayFS workspace layer, and Bubblewrap integration.
+- [x] **Phase 2: CLI Completeness** — Full `silo` CLI suite, SQLite state engine, JSON output mode, and shell completions.
+- [x] **Phase 3: Agent Templates** — Built-in templates for Claude Code, Codex, Antigravity CLI, and Aider.
+- [x] **Phase 4: Polish, Audit & v1.0** — Security audit, performance benchmarks, and distribution packages (`.deb`, `.rpm`, Homebrew).
 - [ ] **Phase 5: Web UI & API (v2.0)** — SvelteKit real-time web dashboard, WebSocket terminal streaming, and REST API.
 
 ---
