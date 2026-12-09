@@ -47,10 +47,22 @@ func (c *FSController) Create(envID string, limits ResourceLimits) error {
 	if err != nil {
 		return err
 	}
+	if err := os.MkdirAll(c.root, 0o755); err != nil {
+		return fmt.Errorf("create cgroup root %q: %w", c.root, err)
+	}
+	c.enableSubtreeControllers()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("create cgroup directory %q: %w", dir, err)
 	}
 	return c.applyLimits(dir, limits)
+}
+
+func (c *FSController) enableSubtreeControllers() {
+	subtreeFile := filepath.Join(c.root, "cgroup.subtree_control")
+	if _, err := os.Stat(subtreeFile); err == nil {
+		// Best-effort delegation of cpu, memory, and pids controllers to child cgroups.
+		_ = os.WriteFile(subtreeFile, []byte("+cpu +memory +pids"), 0o644)
+	}
 }
 
 // AddProcess moves a process PID into the environment's cgroup.
@@ -126,13 +138,20 @@ func (c *FSController) Stats(envID string) (*Stats, error) {
 }
 
 // Delete removes the environment cgroup directory.
+// On cgroup2 filesystems, directories are removed via rmdir (os.Remove) rather
+// than unlinking kernel virtual files; os.RemoveAll is used only as a fallback
+// for non-cgroupfs mock directories.
 func (c *FSController) Delete(envID string) error {
 	dir, err := c.envDir(envID)
 	if err != nil {
 		return err
 	}
-	if err := os.RemoveAll(dir); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove cgroup directory %q: %w", dir, err)
+	err = os.Remove(dir)
+	if err == nil || errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if rmErr := os.RemoveAll(dir); rmErr != nil && !errors.Is(rmErr, os.ErrNotExist) {
+		return fmt.Errorf("remove cgroup directory %q: %w", dir, rmErr)
 	}
 	return nil
 }
