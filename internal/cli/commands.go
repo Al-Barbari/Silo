@@ -12,7 +12,9 @@ import (
 	"github.com/Al-Barbari/silo/internal/runtime"
 	"github.com/Al-Barbari/silo/internal/runtime/namespace"
 	"github.com/Al-Barbari/silo/internal/runtime/network"
+	"github.com/Al-Barbari/silo/internal/store"
 	"github.com/Al-Barbari/silo/internal/templates"
+	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 )
 
@@ -42,7 +44,7 @@ func newRunCmd(deps *Deps) *cobra.Command {
 
 			envName := name
 			if envName == "" {
-				envName = tmpl.Name
+				envName = fmt.Sprintf("%s-%s", tmpl.Name, uuid.NewString()[:6])
 			}
 			if cpu == "" {
 				cpu = tmpl.Resources.CPULimit
@@ -169,6 +171,9 @@ func newListCmd(deps *Deps) *cobra.Command {
 				return err
 			}
 			if deps.JSONOut {
+				if envs == nil {
+					envs = []*store.EnvironmentRecord{}
+				}
 				return writeJSON(deps.Out, envs)
 			}
 			tw := tabwriter.NewWriter(deps.Out, 0, 4, 2, ' ', 0)
@@ -335,6 +340,9 @@ func newQuotaCmd(deps *Deps) *cobra.Command {
 		Short: "Dynamically update CPU, RAM, or PIDs limits",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if cpu == "" && ram == "" && pids <= 0 {
+				return fmt.Errorf("at least one of --cpu, --ram, or --pids must be specified")
+			}
 			eng, cleanup, err := deps.ensureEngine()
 			if err != nil {
 				return err

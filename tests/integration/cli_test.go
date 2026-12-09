@@ -75,6 +75,21 @@ func TestCLI_TemplateAndLifecycle(t *testing.T) {
 		t.Fatalf("template list failed: err=%v out=%s", err, out)
 	}
 
+	// Empty list --json returns [] not null
+	out, err = runCLI(t, deps, "list", "--json")
+	if err != nil || strings.TrimSpace(out) != "[]" {
+		t.Fatalf("expected [] for empty list --json, got err=%v out=%q", err, out)
+	}
+
+	// Run template twice without --name should succeed with generated unique names
+	wsRun := t.TempDir()
+	if _, err := runCLI(t, deps, "run", "claude-code", "--dir", wsRun); err != nil {
+		t.Fatalf("first silo run failed: %v", err)
+	}
+	if _, err := runCLI(t, deps, "run", "claude-code", "--dir", wsRun); err != nil {
+		t.Fatalf("second silo run failed: %v", err)
+	}
+
 	// Create
 	ws := t.TempDir()
 	out, err = runCLI(t, deps, "create", "--name", "worker-1", "--dir", ws, "--cpu", "2", "--ram", "1G")
@@ -106,6 +121,9 @@ func TestCLI_TemplateAndLifecycle(t *testing.T) {
 	}
 	if _, err := runCLI(t, deps, "resume", "worker-1"); err != nil {
 		t.Fatalf("resume failed: %v", err)
+	}
+	if _, err := runCLI(t, deps, "quota", "set", "worker-1"); err == nil {
+		t.Fatal("expected quota set with no flags to fail")
 	}
 	if _, err := runCLI(t, deps, "quota", "set", "worker-1", "--cpu", "4"); err != nil {
 		t.Fatalf("quota set failed: %v", err)
