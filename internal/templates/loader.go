@@ -1,11 +1,13 @@
 package templates
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
+	"math"
 	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,7 +22,9 @@ var ErrTemplateNotFound = errors.New("template not found")
 // Parse decodes and validates a YAML template manifest.
 func Parse(data []byte) (*Template, error) {
 	var tmpl Template
-	if err := yaml.Unmarshal(data, &tmpl); err != nil {
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(&tmpl); err != nil && !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("decode template yaml: %w", err)
 	}
 	if err := tmpl.Validate(); err != nil {
@@ -40,7 +44,10 @@ func LoadFile(path string) (*Template, error) {
 
 // LoadBuiltin loads a named built-in template embedded in the binary.
 func LoadBuiltin(name string) (*Template, error) {
-	clean := strings.TrimSuffix(filepath.Base(name), ".yaml")
+	if strings.ContainsAny(name, "/\\") {
+		return nil, fmt.Errorf("%w: %s", ErrTemplateNotFound, name)
+	}
+	clean := strings.TrimSuffix(name, ".yaml")
 	if clean == "" || clean == "." || clean == ".." {
 		return nil, ErrTemplateNotFound
 	}
@@ -146,7 +153,7 @@ func ParseMemoryBytes(s string) (int64, error) {
 		if strings.HasSuffix(s, item.suffix) {
 			numStr := strings.TrimSpace(strings.TrimSuffix(s, item.suffix))
 			val, err := strconv.ParseInt(numStr, 10, 64)
-			if err != nil || val <= 0 {
+			if err != nil || val <= 0 || val > math.MaxInt64/item.mult {
 				return 0, fmt.Errorf("invalid memory value %q", s)
 			}
 			return val * item.mult, nil
@@ -167,7 +174,7 @@ func ParseCPUMax(s string) (string, error) {
 		return "", nil
 	}
 	cores, err := strconv.ParseFloat(s, 64)
-	if err != nil || cores <= 0 {
+	if err != nil || math.IsNaN(cores) || math.IsInf(cores, 0) || cores <= 0 {
 		return "", fmt.Errorf("invalid cpu limit %q", s)
 	}
 	const period = 100000

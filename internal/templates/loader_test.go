@@ -93,6 +93,7 @@ func TestResourceParsers(t *testing.T) {
 		{"1024K", 1024 * 1024, false},
 		{"4096", 4096, false},
 		{"-1G", 0, true},
+		{"99999999999GB", 0, true},
 		{"invalid", 0, true},
 	}
 	for _, tc := range memCases {
@@ -116,6 +117,8 @@ func TestResourceParsers(t *testing.T) {
 		{"0.5", "50000 100000", false},
 		{"1.5", "150000 100000", false},
 		{"0", "", true},
+		{"NaN", "", true},
+		{"+Inf", "", true},
 		{"abc", "", true},
 	}
 	for _, tc := range cpuCases {
