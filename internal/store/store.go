@@ -3,8 +3,19 @@ package store
 
 import (
 	"context"
+	"errors"
 	"time"
 )
+
+// Environment lifecycle status constants.
+const (
+	StatusRunning = "running"
+	StatusPaused  = "paused"
+	StatusStopped = "stopped"
+)
+
+// ErrNotFound is returned when a requested environment record does not exist.
+var ErrNotFound = errors.New("environment not found")
 
 // EnvironmentRecord represents a persisted environment entry.
 type EnvironmentRecord struct {
@@ -29,8 +40,11 @@ type AuditLogEntry struct {
 type Store interface {
 	SaveEnvironment(ctx context.Context, env *EnvironmentRecord) error
 	GetEnvironment(ctx context.Context, id string) (*EnvironmentRecord, error)
+	GetEnvironmentByName(ctx context.Context, name string) (*EnvironmentRecord, error)
 	ListEnvironments(ctx context.Context) ([]*EnvironmentRecord, error)
+	UpdateEnvironmentStatus(ctx context.Context, id string, status string) error
 	DeleteEnvironment(ctx context.Context, id string) error
 	RecordAuditLog(ctx context.Context, entry *AuditLogEntry) error
+	ListAuditLogs(ctx context.Context, envID string, limit int) ([]*AuditLogEntry, error)
 	Close() error
 }
